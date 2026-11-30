@@ -12,9 +12,10 @@ venv/
 # Secrets - never commit these
 .env
 
-# Local data: your own PDFs and the vector database built from them
-data/
-chroma_db/
+# Local data: your own PDFs and the vector database built from them (repo root only,
+# so tests/data/ with the small sample PDF is still committed)
+/data/
+/chroma_db/
 
 # Gradio / Hugging Face caches
 .gradio/
