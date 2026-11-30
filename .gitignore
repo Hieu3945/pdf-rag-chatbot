@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets - never commit these
+.env
+
+# Local data: your own PDFs and the vector database built from them
+data/
+chroma_db/
+
+# Gradio / Hugging Face caches
+.gradio/
+flagged/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+*.log
