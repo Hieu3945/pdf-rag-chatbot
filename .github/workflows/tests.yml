@@ -25,7 +25,11 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        # The CPU-only build of PyTorch is much smaller than the default CUDA build,
+        # and the tests never run a real model anyway.
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
 
       - name: Lint
         run: ruff check .
