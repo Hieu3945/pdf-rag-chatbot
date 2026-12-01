@@ -25,8 +25,10 @@ checked against the source page.
 
 1. **Ingest** - read each PDF page by page (`pypdf`) and split the text into overlapping
    chunks of about 800 characters, keeping the file name and page number of every chunk
-2. **Store** - embed the chunks with a multilingual `sentence-transformers` model and save
-   them in a local ChromaDB database (coming soon)
+2. **Store** - embed the chunks with a multilingual `sentence-transformers` model
+   (`paraphrase-multilingual-MiniLM-L12-v2`, runs on a CPU) and save them in a local ChromaDB
+   database. Search returns the chunks closest in meaning to the question (cosine similarity),
+   so an English question can find a Vietnamese passage and the other way round
 3. **Answer** - find the 4 chunks closest to the question and ask Gemini to answer only from
    them, citing `[file, page X]` (coming soon)
 4. **UI** - a Gradio app to upload PDFs and chat (coming soon)
@@ -39,7 +41,7 @@ pdf-rag-chatbot/
 ├── src/
 │   ├── llm.py          # ask_llm(): the only place that talks to Gemini
 │   ├── ingest.py       # read PDF pages + split them into chunks
-│   ├── store.py        # embeddings + ChromaDB (coming soon)
+│   ├── store.py        # embeddings + ChromaDB: add, search, delete documents
 │   └── rag.py          # retrieve + build prompt + call the LLM (coming soon)
 ├── eval/               # test questions + evaluation script (coming soon)
 ├── tests/              # pytest tests, no network or API key needed
@@ -71,6 +73,23 @@ python -m src.ingest tests/data/sample.pdf
 python -m src.ingest path/to/your.pdf --chunk-size 500 --overlap 100
 ```
 
+Add PDFs to the local vector database (saved in `chroma_db/`) and search it. The first run
+downloads the embedding model (about 470 MB) from Hugging Face:
+
+```bash
+python -m src.store add tests/data/sample.pdf     # re-adding a file replaces its old chunks
+python -m src.store search "How long is the warranty?" -k 3
+python -m src.store list                          # files and their number of chunks
+python -m src.store delete sample.pdf
+```
+
+Set `EMBED_MODEL` in `.env` to try another sentence-transformers model. If you change it,
+delete the `chroma_db/` folder and add your PDFs again, because vectors from different
+models cannot be compared.
+
 ## Limitations and next steps
 
-_To be completed._
+- Documents are identified by file name: two different files called `report.pdf` replace
+  each other in the database.
+
+_More to come._
