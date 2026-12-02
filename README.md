@@ -30,7 +30,9 @@ checked against the source page.
    database. Search returns the chunks closest in meaning to the question (cosine similarity),
    so an English question can find a Vietnamese passage and the other way round
 3. **Answer** - find the 4 chunks closest to the question and ask Gemini to answer only from
-   them, citing `[file, page X]` (coming soon)
+   them, in the language of the question, citing `[file, page X]` after every fact. If the
+   chunks do not contain the answer, the model says so instead of guessing. Citations that
+   point to a page the model was not given are dropped
 4. **UI** - a Gradio app to upload PDFs and chat (coming soon)
 
 ## Project structure
@@ -42,7 +44,7 @@ pdf-rag-chatbot/
 │   ├── llm.py          # ask_llm(): the only place that talks to Gemini
 │   ├── ingest.py       # read PDF pages + split them into chunks
 │   ├── store.py        # embeddings + ChromaDB: add, search, delete documents
-│   └── rag.py          # retrieve + build prompt + call the LLM (coming soon)
+│   └── rag.py          # retrieve + build prompt + call the LLM + check citations
 ├── eval/               # test questions + evaluation script (coming soon)
 ├── tests/              # pytest tests, no network or API key needed
 ├── requirements.txt
@@ -83,12 +85,25 @@ python -m src.store list                          # files and their number of ch
 python -m src.store delete sample.pdf
 ```
 
+Ask a question about the stored PDFs. This calls Gemini, so add your `GEMINI_API_KEY` to
+`.env` first:
+
+```bash
+python -m src.rag "How long is the warranty?"
+python -m src.rag "Có nên để máy gần nước không?"        # answers in Vietnamese
+python -m src.rag "How do I clean it?" --show-prompt    # also print the prompt sent to Gemini
+```
+
+The answer is followed by the retrieved chunks; a `*` marks the ones cited in the answer.
+
 Set `EMBED_MODEL` in `.env` to try another sentence-transformers model. If you change it,
 delete the `chroma_db/` folder and add your PDFs again, because vectors from different
 models cannot be compared.
 
 ## Limitations and next steps
 
+- Each question is answered on its own: follow-up questions such as "and what about the
+  second one?" do not see the previous messages.
 - Documents are identified by file name: two different files called `report.pdf` replace
   each other in the database.
 
