@@ -33,13 +33,15 @@ checked against the source page.
    them, in the language of the question, citing `[file, page X]` after every fact. If the
    chunks do not contain the answer, the model says so instead of guessing. Citations that
    point to a page the model was not given are dropped
-4. **UI** - a Gradio app to upload PDFs and chat (coming soon)
+4. **UI** - a Gradio web app: upload several PDFs, chat, and see the retrieved chunks under
+   every answer (page, similarity score, and whether the answer cited it). You can search all
+   documents or just one, remove a document, or clear everything
 
 ## Project structure
 
 ```text
 pdf-rag-chatbot/
-├── app.py              # Gradio UI (coming soon)
+├── app.py              # Gradio web UI: upload PDFs, chat, show sources
 ├── src/
 │   ├── llm.py          # ask_llm(): the only place that talks to Gemini
 │   ├── ingest.py       # read PDF pages + split them into chunks
@@ -68,7 +70,21 @@ cp .env.example .env             # Windows: copy .env.example .env, then add you
 python -m pytest -q
 ```
 
-Split a PDF into chunks and preview the result:
+Start the web app, then open http://127.0.0.1:7860 in your browser. Add your
+`GEMINI_API_KEY` to `.env` first; the first upload downloads the embedding model
+(about 470 MB):
+
+```bash
+python app.py
+```
+
+Upload one or more PDFs, wait for the "chunks added" message, then ask a question. Use
+**Search in** to limit the search to one document, **Remove selected** to delete it, and
+**Clear all documents** to start again. Uploaded documents are kept in `chroma_db/`, so they
+are still there after a restart.
+
+The same steps also work from the command line. Split a PDF into chunks and preview the
+result:
 
 ```bash
 python -m src.ingest tests/data/sample.pdf
