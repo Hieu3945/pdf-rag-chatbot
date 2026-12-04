@@ -1,0 +1,7 @@
+question,source,pages,answer_keywords,expected_answer
+How long is the warranty?,sample.pdf,1,2-year|two-year|2 years|two years,The coffee maker has a 2-year limited warranty.
+How often should I descale the machine?,sample.pdf,1,3 months|three months;vinegar,"Every 3 months, with white vinegar."
+Can I open the water tank while the machine is heating?,sample.pdf,1,water tank;never|not|no,"No, never open the water tank while the machine is heating."
+Có nên để máy pha cà phê gần nguồn nước không?,sample.pdf,3,nguồn nước|ẩm ướt,"Không, không để máy gần nguồn nước hoặc nơi ẩm ướt."
+What should I do before cleaning the machine?,sample.pdf,3,unplug|rút phích,Unplug the machine before cleaning it.
+How much does the coffee maker cost?,,,,
