@@ -21,6 +21,9 @@ checked against the source page.
 | Correct page retrieved (top-4) | _coming soon_ |
 | Correct answer | _coming soon_ |
 
+Measured with `python -m eval.eval` on a fixed set of test questions with known answers and
+pages (see [Evaluate](#evaluate)).
+
 ## How it works
 
 1. **Ingest** - read each PDF page by page (`pypdf`) and split the text into overlapping
@@ -47,7 +50,9 @@ pdf-rag-chatbot/
 │   ├── ingest.py       # read PDF pages + split them into chunks
 │   ├── store.py        # embeddings + ChromaDB: add, search, delete documents
 │   └── rag.py          # retrieve + build prompt + call the LLM + check citations
-├── eval/               # test questions + evaluation script (coming soon)
+├── eval/
+│   ├── questions.csv   # test questions with the expected page and answer
+│   └── eval.py         # measures retrieval hit rate and answer correctness
 ├── tests/              # pytest tests, no network or API key needed
 ├── requirements.txt
 └── .env.example
@@ -115,6 +120,58 @@ The answer is followed by the retrieved chunks; a `*` marks the ones cited in th
 Set `EMBED_MODEL` in `.env` to try another sentence-transformers model. If you change it,
 delete the `chroma_db/` folder and add your PDFs again, because vectors from different
 models cannot be compared.
+
+## Evaluate
+
+A RAG system can fail in two places: the search can miss the right page, or the LLM can
+answer badly from the right page. `eval/eval.py` measures both on the questions in
+`eval/questions.csv`:
+
+- **Correct page retrieved (top-k)** - share of questions where one of the k retrieved chunks
+  comes from the page that holds the answer. **MRR** also rewards finding it first
+  (rank 1 = 1.0, rank 2 = 0.5, ...).
+- **Correct answer** - checked with keywords (free), or with `--judge`, where the LLM compares
+  the answer with the expected one (handles answers in another language or other words).
+- **Answer cites the right page** - the answer contains a `[file, page X]` citation to an
+  expected page.
+
+Questions whose answer is not in the documents (empty `source` and `pages`) check that the
+bot says it could not find the answer instead of inventing one.
+
+Each row of `questions.csv` has:
+
+| Column | Example | Meaning |
+| --- | --- | --- |
+| `question` | `How often should I descale it?` | asked exactly like a user would |
+| `source` | `manual.pdf` | file that holds the answer (empty = not in the documents) |
+| `pages` | `12` or `12;13` | page(s) that hold the answer |
+| `answer_keywords` | `3 months\|three months;vinegar` | `;` = all groups needed, `\|` = any of these |
+| `expected_answer` | `Every 3 months, with vinegar.` | reference answer for `--judge` |
+
+The file in the repo has a few example questions about `tests/data/sample.pdf`. Try it:
+
+```bash
+python -m eval.eval --docs tests/data --retrieval-only   # search only, no API key needed
+python -m eval.eval --docs tests/data                    # full RAG, needs GEMINI_API_KEY
+python -m eval.eval --docs tests/data --judge            # grade answers with the LLM
+```
+
+For real numbers, put your PDFs in `data/` and replace the examples with 15-20 questions
+about them (in Excel, save as "CSV UTF-8" so Vietnamese letters survive), then run
+`python -m eval.eval`. The PDFs are added to a fresh temporary database on every run, so
+your `chroma_db/` is not touched. The script prints a Markdown table to paste into
+[Results](#results) and saves the details of every question to `eval/results.csv`.
+
+To compare chunking settings, run the retrieval check once per setting:
+
+```bash
+python -m eval.eval --retrieval-only --chunk-size 500 --overlap 100
+python -m eval.eval --retrieval-only --chunk-size 800 --overlap 150
+```
+
+The script waits 4 seconds between questions to stay under the Gemini free-tier rate
+limit (`--sleep 0` to turn it off). A question that fails, for example because of the rate
+limit, is reported and skipped; the others still run.
 
 ## Limitations and next steps
 
