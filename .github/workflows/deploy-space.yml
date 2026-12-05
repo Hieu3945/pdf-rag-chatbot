@@ -1,0 +1,52 @@
+# Deploys the app to a Hugging Face Space every time the tests pass on main.
+#
+# One-time setup (Settings -> Secrets and variables -> Actions):
+#   - secret   HF_TOKEN : a Hugging Face token with "Write" access
+#   - variable HF_SPACE : the Space id, e.g. <hf-username>/pdf-rag-chatbot
+# Until HF_SPACE is set, this workflow is skipped. GEMINI_API_KEY is NOT needed here:
+# it lives in the Space's own secrets (python -m scripts.deploy_space --set-secrets).
+
+name: Deploy to Hugging Face Space
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button, to deploy by hand
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Only deploy code that was pushed to this repo and passed the tests
+    # (never code from a pull request, which could come from anyone).
+    if: >-
+      vars.HF_SPACE != '' && (
+        github.event_name == 'workflow_dispatch' || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+
+      # The deploy script only needs these two packages, not the whole app.
+      - name: Install dependencies
+        run: pip install huggingface_hub python-dotenv
+
+      - name: Upload the app to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python -m scripts.deploy_space --message "Deploy ${COMMIT_SHA::7} from GitHub"

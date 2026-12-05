@@ -12,10 +12,14 @@ those functions to buttons and text boxes, so it stays short and easy to change.
 Run it (needs GEMINI_API_KEY in .env; the first upload downloads the embedding model):
     python app.py
 then open http://127.0.0.1:7860 in your browser.
+
+The same file runs on Hugging Face Spaces (see scripts/deploy_space.py). There, every visitor
+shares one document store, so the page shows a short privacy note.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -29,6 +33,17 @@ from src.store import DEFAULT_DB_PATH, VectorStore
 ALL_DOCUMENTS = "All documents"  # first choice of the "Search in" dropdown
 SNIPPET_LENGTH = 300  # characters of each retrieved chunk shown under the chat
 
+INTRO = (
+    "# 📄 PDF Q&A Chatbot\n"
+    "Upload PDFs, then ask questions in English or Vietnamese. Answers use only "
+    "your documents and cite the page, like `[manual.pdf, page 12]`."
+)
+# Shown only on Hugging Face Spaces, where every visitor shares the same app and disk.
+PUBLIC_DEMO_NOTE = (
+    "> **Public demo:** documents uploaded here are visible to every visitor and are deleted "
+    "when the Space restarts. Please upload only public documents."
+)
+
 NO_API_KEY_MESSAGE = (
     "The Gemini API key is missing. Copy `.env.example` to `.env`, add your "
     "`GEMINI_API_KEY`, then restart the app."
@@ -36,6 +51,16 @@ NO_API_KEY_MESSAGE = (
 
 
 # --- Plain functions: no Gradio inside, so they are easy to test -----------------------
+
+
+def running_on_spaces() -> bool:
+    """True when the app runs on Hugging Face Spaces (Spaces sets the SPACE_ID variable)."""
+    return bool(os.getenv("SPACE_ID"))
+
+
+def intro_markdown(public_demo: bool) -> str:
+    """Text at the top of the page, with a privacy note when the app is a public demo."""
+    return f"{INTRO}\n\n{PUBLIC_DEMO_NOTE}" if public_demo else INTRO
 
 
 def add_pdfs(paths: list[str], store: VectorStore) -> str:
@@ -159,11 +184,7 @@ def build_demo(store: VectorStore | None = None) -> gr.Blocks:
         return history, "", sources
 
     with gr.Blocks(title="PDF Q&A Chatbot") as demo:
-        gr.Markdown(
-            "# 📄 PDF Q&A Chatbot\n"
-            "Upload PDFs, then ask questions in English or Vietnamese. Answers use only "
-            "your documents and cite the page, like `[manual.pdf, page 12]`."
-        )
+        gr.Markdown(intro_markdown(public_demo=running_on_spaces()))
         with gr.Row():
             with gr.Column(scale=1):
                 files = gr.File(

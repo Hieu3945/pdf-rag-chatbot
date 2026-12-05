@@ -137,6 +137,16 @@ def test_ask_question_turns_llm_errors_into_a_message(manual_store: VectorStore)
     assert answer == "Sorry, something went wrong while answering: network is down"
 
 
+def test_privacy_note_only_on_hugging_face_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SPACE_ID", raising=False)
+    assert not app.running_on_spaces()
+    assert app.intro_markdown(public_demo=False) == app.INTRO
+
+    monkeypatch.setenv("SPACE_ID", "someone/pdf-rag-chatbot")
+    assert app.running_on_spaces()
+    assert app.intro_markdown(public_demo=True).endswith(app.PUBLIC_DEMO_NOTE)
+
+
 def test_build_demo_creates_the_app(manual_store: VectorStore) -> None:
     demo = app.build_demo(manual_store)
 
